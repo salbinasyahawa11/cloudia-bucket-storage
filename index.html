@@ -11,20 +11,26 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+  <!-- BACKDROP MENU HP -->
+  <div id="mobile-backdrop" class="mobile-backdrop hidden" onclick="closeMobileMenu()"></div>
+
   <div class="app-layout">
     <!-- SIDEBAR PORTAL AKADEMIK -->
-    <aside class="sidebar">
+    <aside id="sidebar" class="sidebar">
       <div class="brand-box">
-        <div class="brand-logo">CL</div>
-        <div class="brand-text">
-          <div class="brand-name">CLOUDIA</div>
-          <div class="brand-sub">UNPAM • INFORMATION SYSTEM</div>
+        <div class="brand-left-wrap">
+          <div class="brand-logo">CL</div>
+          <div class="brand-text">
+            <div class="brand-name">CLOUDIA</div>
+            <div class="brand-sub">UNPAM • INFORMATION SYSTEM</div>
+          </div>
         </div>
+        <button class="btn-close-sidebar" onclick="closeMobileMenu()">✕</button>
       </div>
 
       <div class="nav-section">
         <div class="nav-label">MENU UTAMA</div>
-        <button id="nav-overview" class="nav-item active" onclick="showOverview()">
+        <button id="nav-overview" class="nav-item active" onclick="showOverview(); closeMobileMenu();">
           <span class="nav-icon">🏛️</span>
           <span>Dashboard Akademik</span>
         </button>
@@ -52,9 +58,12 @@
     <main class="main-wrapper">
       <!-- TOPBAR -->
       <header class="topbar">
-        <div class="topbar-left">
-          <div class="page-kicker" id="page-kicker">ACADEMIC CLOUD PORTAL • UNPAM</div>
-          <h1 class="page-title" id="page-title">Dashboard Akademik</h1>
+        <div class="topbar-left-row">
+          <button class="btn-hamburger" onclick="openMobileMenu()" aria-label="Buka Menu">☰</button>
+          <div class="topbar-left">
+            <div class="page-kicker" id="page-kicker">ACADEMIC CLOUD PORTAL • UNPAM</div>
+            <h1 class="page-title" id="page-title">Dashboard Akademik</h1>
+          </div>
         </div>
 
         <div class="topbar-right">
@@ -67,7 +76,7 @@
               placeholder="Cari nama dokumen..."
             />
           </div>
-          <button id="btn-refresh" class="btn-refresh" onclick="refreshAll()">↻ Refresh</button>
+          <button id="btn-refresh" class="btn-refresh" onclick="refreshAll()">↻</button>
         </div>
       </header>
 
@@ -101,7 +110,7 @@
             <div class="stat-info">
               <div class="stat-label">TOTAL BUCKET</div>
               <div class="stat-value" id="stat-buckets">0</div>
-              <div class="stat-sub">Bucket aktif di server cloud</div>
+              <div class="stat-sub">Bucket aktif</div>
             </div>
             <div class="stat-icon blue">🗄️</div>
           </div>
@@ -110,16 +119,16 @@
             <div class="stat-info">
               <div class="stat-label">TOTAL FOLDER</div>
               <div class="stat-value indigo" id="stat-folders">0</div>
-              <div class="stat-sub">Direktori terstruktur</div>
+              <div class="stat-sub">Direktori</div>
             </div>
             <div class="stat-icon sky">📁</div>
           </div>
 
           <div class="stat-card">
             <div class="stat-info">
-              <div class="stat-label">TOTAL DOKUMEN</div>
+              <div class="stat-label">DOKUMEN</div>
               <div class="stat-value navy" id="stat-files">0</div>
-              <div class="stat-sub">Berkas tersimpan publik</div>
+              <div class="stat-sub">File publik</div>
             </div>
             <div class="stat-icon slate">📄</div>
           </div>
@@ -144,7 +153,7 @@
           <div class="explorer-actions" id="explorer-actions">
             <button id="btn-folder-baru" class="btn-secondary">📁 Folder baru</button>
             <button id="btn-unggah-file" class="btn-blue">⬆️ Unggah file</button>
-            <button id="btn-hapus-bucket" class="btn-danger">🗑️ Hapus bucket</button>
+            <button id="btn-hapus-bucket" class="btn-danger">🗑️ Hapus</button>
             <input type="file" id="file-input" multiple hidden accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png" />
           </div>
         </div>
