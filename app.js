@@ -515,3 +515,12 @@ window.selectBucket = async function (bucketName) {
   await originalSelectBucket(bucketName);
 };
 
+// Pastikan tombol Refresh selalu aktif & responsif (Desktop & Mobile)
+const btnRefreshEl = document.getElementById("btn-refresh");
+if (btnRefreshEl) {
+  btnRefreshEl.onclick = function (e) {
+    e.preventDefault();
+    refreshAll(true);
+  };
+}
+
