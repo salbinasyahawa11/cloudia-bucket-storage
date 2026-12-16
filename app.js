@@ -496,3 +496,22 @@ searchInputEl.addEventListener("input", (e) => {
 
 // Inisialisasi awal
 refreshAll();
+
+// Kontrol Drawer Menu Mobile (HP)
+window.openMobileMenu = function () {
+  document.getElementById("sidebar").classList.add("open");
+  document.getElementById("mobile-backdrop").classList.remove("hidden");
+};
+
+window.closeMobileMenu = function () {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("mobile-backdrop").classList.add("hidden");
+};
+
+// Tutup drawer otomatis saat memilih bucket di HP
+const originalSelectBucket = window.selectBucket;
+window.selectBucket = async function (bucketName) {
+  closeMobileMenu();
+  await originalSelectBucket(bucketName);
+};
+
