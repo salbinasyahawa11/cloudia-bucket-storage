@@ -13,8 +13,8 @@ const BUCKET_META = {
 };
 
 let buckets = [];
-let bucketDetails = {}; // { name: { files: [], foldersCount: 0, totalSize: 0 } }
-let globalAllFiles = []; // Untuk pencarian global dari dashboard maupun bucket
+let bucketDetails = {};
+let globalAllFiles = [];
 let currentBucket = null;
 let currentPath = "";
 let modalMode = "bucket";
@@ -56,6 +56,7 @@ function formatBytes(bytes) {
 }
 
 function showStatus(msg, isError = false) {
+  if (!statusBannerEl) return;
   statusBannerEl.textContent = msg;
   statusBannerEl.className = isError ? "status-toast error" : "status-toast";
   setTimeout(() => statusBannerEl.classList.add("hidden"), 4000);
@@ -84,52 +85,68 @@ async function scanBucketRecursive(bucketName, prefix) {
 }
 
 // Muat Semua Data Cloud
-async function refreshAll() {
-  const { data, error } = await supabaseClient.storage.listBuckets();
-  if (error) {
-    showStatus("Gagal memuat data Supabase: " + error.message, true);
-    return;
+window.refreshAll = async function (isManual = false) {
+  const btnRefresh = document.getElementById("btn-refresh");
+  if (btnRefresh) {
+    btnRefresh.disabled = true;
+    btnRefresh.textContent = "⏳";
   }
 
-  buckets = data || [];
-  bucketDetails = {};
-  globalAllFiles = [];
+  try {
+    const { data, error } = await supabaseClient.storage.listBuckets();
+    if (error) {
+      showStatus("Gagal memuat data Supabase: " + error.message, true);
+      return;
+    }
 
-  let totalFolders = 0;
-  let totalFiles = 0;
-  let totalSize = 0;
+    buckets = data || [];
+    bucketDetails = {};
+    globalAllFiles = [];
 
-  for (const b of buckets) {
-    const scanned = await scanBucketRecursive(b.name, "");
-    const folders = scanned.filter((i) => i.isFolder);
-    const files = scanned.filter((i) => !i.isFolder && !i.name.endsWith(".keep"));
-    const size = files.reduce((sum, f) => sum + (f.metadata?.size || 0), 0);
+    let totalFolders = 0;
+    let totalFiles = 0;
+    let totalSize = 0;
 
-    bucketDetails[b.name] = {
-      foldersCount: folders.length,
-      filesCount: files.length,
-      totalSize: size
-    };
+    for (const b of buckets) {
+      const scanned = await scanBucketRecursive(b.name, "");
+      const folders = scanned.filter((i) => i.isFolder);
+      const files = scanned.filter((i) => !i.isFolder && !i.name.endsWith(".keep"));
+      const size = files.reduce((sum, f) => sum + (f.metadata?.size || 0), 0);
 
-    totalFolders += folders.length;
-    totalFiles += files.length;
-    totalSize += size;
-    globalAllFiles = globalAllFiles.concat(files);
+      bucketDetails[b.name] = {
+        foldersCount: folders.length,
+        filesCount: files.length,
+        totalSize: size
+      };
+
+      totalFolders += folders.length;
+      totalFiles += files.length;
+      totalSize += size;
+      globalAllFiles = globalAllFiles.concat(files);
+    }
+
+    statBucketsEl.textContent = buckets.length;
+    statFoldersEl.textContent = totalFolders;
+    statFilesEl.textContent = totalFiles;
+    totalStorageInfoEl.textContent = `Terpakai: ${formatBytes(totalSize)} (${buckets.length} bucket)`;
+
+    renderSidebarBuckets();
+    renderOverviewCards();
+
+    if (currentBucket) {
+      await loadFolderContents();
+    }
+
+    if (isManual) {
+      showStatus("Data cloud berhasil disinkronkan!");
+    }
+  } finally {
+    if (btnRefresh) {
+      btnRefresh.disabled = false;
+      btnRefresh.textContent = "↻";
+    }
   }
-
-  // Update Statistik Dashboard
-  statBucketsEl.textContent = buckets.length;
-  statFoldersEl.textContent = totalFolders;
-  statFilesEl.textContent = totalFiles;
-  totalStorageInfoEl.textContent = `Terpakai: ${formatBytes(totalSize)} (${buckets.length} bucket)`;
-
-  renderSidebarBuckets();
-  renderOverviewCards();
-
-  if (currentBucket) {
-    await loadFolderContents();
-  }
-}
+};
 
 function renderSidebarBuckets() {
   bucketListEl.innerHTML = "";
@@ -184,14 +201,30 @@ function renderOverviewCards() {
   });
 }
 
+// Kontrol Drawer Menu Mobile (HP)
+window.openMobileMenu = function () {
+  const sidebar = document.getElementById("sidebar");
+  const backdrop = document.getElementById("mobile-backdrop");
+  if (sidebar) sidebar.classList.add("open");
+  if (backdrop) backdrop.classList.remove("hidden");
+};
+
+window.closeMobileMenu = function () {
+  const sidebar = document.getElementById("sidebar");
+  const backdrop = document.getElementById("mobile-backdrop");
+  if (sidebar) sidebar.classList.remove("open");
+  if (backdrop) backdrop.classList.add("hidden");
+};
+
 // Navigasi ke Dashboard Overview
 window.showOverview = function () {
+  closeMobileMenu();
   currentBucket = null;
   currentPath = "";
   searchInputEl.value = "";
   navOverviewBtn.classList.add("active");
-  pageKickerEl.textContent = "CLOUD STORAGE / WORKSPACE";
-  pageTitleEl.textContent = "Overview";
+  pageKickerEl.textContent = "ACADEMIC CLOUD PORTAL • UNPAM";
+  pageTitleEl.textContent = "Dashboard Akademik";
   viewOverview.classList.remove("hidden");
   viewExplorer.classList.add("hidden");
   renderSidebarBuckets();
@@ -199,6 +232,7 @@ window.showOverview = function () {
 
 // Pilih & Masuk ke Bucket
 window.selectBucket = async function (bucketName) {
+  closeMobileMenu();
   currentBucket = bucketName;
   currentPath = "";
   searchInputEl.value = "";
@@ -335,6 +369,7 @@ window.openFolder = async function (path) {
 
 // Modal Buat Bucket / Folder
 function openBucketModal() {
+  closeMobileMenu();
   modalMode = "bucket";
   modalTitleEl.textContent = "Buat Bucket Storage Baru";
   modalDescEl.textContent = "Gunakan huruf kecil & tanda hubung (contoh: bucket-akademik)";
@@ -369,7 +404,7 @@ document.getElementById("btn-modal-confirm").onclick = async () => {
     const { error } = await supabaseClient.storage.createBucket(clean, { public: true });
     if (error) return showStatus("Gagal membuat bucket: " + error.message, true);
     showStatus(`Bucket "${clean}" berhasil dibuat!`);
-    await refreshAll();
+    await refreshAll(false);
     selectBucket(clean);
   } else {
     const clean = val.replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -379,7 +414,7 @@ document.getElementById("btn-modal-confirm").onclick = async () => {
       .upload(keepPath, new Blob(["folder"], { type: "text/plain" }), { upsert: true });
     if (error) return showStatus("Gagal membuat folder: " + error.message, true);
     showStatus(`Folder "${clean}" berhasil dibuat!`);
-    await refreshAll();
+    await refreshAll(false);
   }
 };
 
@@ -405,7 +440,7 @@ document.getElementById("btn-auto-setup").onclick = async () => {
     }
   }
   showStatus("Seluruh 5 Bucket & Folder standar siap digunakan!");
-  await refreshAll();
+  await refreshAll(false);
 };
 
 // Upload File
@@ -440,7 +475,7 @@ async function uploadFiles(files) {
     if (error) return showStatus(`Gagal unggah ${file.name}: ${error.message}`, true);
   }
   showStatus("Dokumen berhasil diunggah ke Supabase Cloud!");
-  await refreshAll();
+  await refreshAll(false);
 }
 
 // Hapus File, Folder, Bucket
@@ -449,7 +484,7 @@ window.deleteFile = async function (bName, filePath) {
   const { error } = await supabaseClient.storage.from(bName).remove([filePath]);
   if (error) return showStatus("Gagal hapus: " + error.message, true);
   showStatus("Dokumen berhasil dihapus.");
-  await refreshAll();
+  await refreshAll(false);
 };
 
 window.deleteFolder = async function (folderPath) {
@@ -458,7 +493,7 @@ window.deleteFolder = async function (folderPath) {
   const paths = scanned.filter((i) => !i.isFolder).map((i) => i.fullPath);
   if (paths.length > 0) await supabaseClient.storage.from(currentBucket).remove(paths);
   showStatus("Folder berhasil dihapus.");
-  await refreshAll();
+  await refreshAll(false);
 };
 
 document.getElementById("btn-hapus-bucket").onclick = async () => {
@@ -469,10 +504,10 @@ document.getElementById("btn-hapus-bucket").onclick = async () => {
   if (error) return showStatus("Gagal hapus bucket: " + error.message, true);
   showStatus(`Bucket "${currentBucket}" berhasil dihapus.`);
   showOverview();
-  await refreshAll();
+  await refreshAll(false);
 };
 
-// Pencarian Global Real-Time (Bisa cari dari Dashboard maupun di dalam Bucket)
+// Pencarian Global Real-Time
 searchInputEl.addEventListener("input", (e) => {
   const kw = e.target.value.trim().toLowerCase();
   if (!kw) {
@@ -494,33 +529,11 @@ searchInputEl.addEventListener("input", (e) => {
   renderExplorerTable(matches, true);
 });
 
-// Inisialisasi awal
-refreshAll();
-
-// Kontrol Drawer Menu Mobile (HP)
-window.openMobileMenu = function () {
-  document.getElementById("sidebar").classList.add("open");
-  document.getElementById("mobile-backdrop").classList.remove("hidden");
-};
-
-window.closeMobileMenu = function () {
-  document.getElementById("sidebar").classList.remove("open");
-  document.getElementById("mobile-backdrop").classList.add("hidden");
-};
-
-// Tutup drawer otomatis saat memilih bucket di HP
-const originalSelectBucket = window.selectBucket;
-window.selectBucket = async function (bucketName) {
-  closeMobileMenu();
-  await originalSelectBucket(bucketName);
-};
-
-// Pastikan tombol Refresh selalu aktif & responsif (Desktop & Mobile)
+// Event listener tombol Refresh
 const btnRefreshEl = document.getElementById("btn-refresh");
 if (btnRefreshEl) {
-  btnRefreshEl.onclick = function (e) {
-    e.preventDefault();
-    refreshAll(true);
-  };
+  btnRefreshEl.addEventListener("click", () => refreshAll(true));
 }
 
+// Inisialisasi awal
+refreshAll(false);
