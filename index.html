@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLOUDIA — Academic Cloud Portal | Salbina</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- SIDEBAR PORTAL AKADEMIK -->
+    <aside class="sidebar">
+      <div class="brand-box">
+        <div class="brand-logo">CL</div>
+        <div class="brand-text">
+          <div class="brand-name">CLOUDIA</div>
+          <div class="brand-sub">UNPAM • INFORMATION SYSTEM</div>
+        </div>
+      </div>
+
+      <div class="nav-section">
+        <div class="nav-label">MENU UTAMA</div>
+        <button id="nav-overview" class="nav-item active" onclick="showOverview()">
+          <span class="nav-icon">🏛️</span>
+          <span>Dashboard Akademik</span>
+        </button>
+      </div>
+
+      <div class="nav-section flex-grow">
+        <div class="nav-header-row">
+          <span class="nav-label">STORAGE BUCKETS</span>
+          <button id="btn-sidebar-buat" class="btn-mini-blue">+ Baru</button>
+        </div>
+        <ul id="bucket-list" class="bucket-nav-list">
+          <!-- Daftar bucket otomatis -->
+        </ul>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="storage-pill">
+          <span class="dot-online"></span>
+          <span id="total-storage-info">Total: 0 B</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-wrapper">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="page-kicker" id="page-kicker">ACADEMIC CLOUD PORTAL • SALBINA</div>
+          <h1 class="page-title" id="page-title">Dashboard Akademik</h1>
+        </div>
+
+        <div class="topbar-right">
+          <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input
+              type="text"
+              id="search-input"
+              class="search-input"
+              placeholder="Cari nama dokumen..."
+            />
+          </div>
+          <button id="btn-refresh" class="btn-refresh" onclick="refreshAll()">↻ Refresh</button>
+          <div style="display:flex;align-items:center;gap:8px;padding:6px 12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;font-size:12.5px;font-weight:700;color:#1e3a8a;">
+            <span>👤</span>
+            <span>Salbina</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- STATUS TOAST -->
+      <div id="status-banner" class="status-toast hidden"></div>
+
+      <!-- VIEW 1: DASHBOARD OVERVIEW -->
+      <div id="view-overview" class="content-body">
+        <!-- HERO BANNER UNIVERSITAS -->
+        <section class="hero-banner">
+          <div class="hero-content">
+            <span class="hero-badge">ACADEMIC CLOUD PORTAL</span>
+            <h2 class="hero-title">
+              Smart Storage for <span>Academic Information.</span>
+            </h2>
+            <p class="hero-desc">
+              Selamat datang, <strong>Salbina</strong>. Kelola penyimpanan dokumen akademik berbasis cloud secara terpusat untuk data mahasiswa, administrasi dosen, materi perkuliahan, dan arsip program studi.
+            </p>
+          </div>
+          <div class="hero-actions">
+            <button id="btn-auto-setup" class="btn-hero-primary">
+              Siapkan 5 Bucket & Folder Standar
+            </button>
+            <button id="btn-hero-buat" class="btn-hero-glass">+ Buat Bucket</button>
+          </div>
+        </section>
+
+        <!-- 3 KARTU STATISTIK -->
+        <section class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-info">
+              <div class="stat-label">TOTAL BUCKET</div>
+              <div class="stat-value" id="stat-buckets">0</div>
+              <div class="stat-sub">Bucket aktif di server cloud</div>
+            </div>
+            <div class="stat-icon blue">🗄️</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-info">
+              <div class="stat-label">TOTAL FOLDER</div>
+              <div class="stat-value indigo" id="stat-folders">0</div>
+              <div class="stat-sub">Direktori terstruktur</div>
+            </div>
+            <div class="stat-icon sky">📁</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-info">
+              <div class="stat-label">TOTAL DOKUMEN</div>
+              <div class="stat-value navy" id="stat-files">0</div>
+              <div class="stat-sub">Berkas tersimpan publik</div>
+            </div>
+            <div class="stat-icon slate">📄</div>
+          </div>
+        </section>
+
+        <!-- QUICK ACCESS STORAGE BUCKETS -->
+        <section class="quick-access-section">
+          <div class="section-header">
+            <div class="section-kicker">DIREKTORI PENYIMPANAN</div>
+            <h3 class="section-title">Daftar Bucket Akademik</h3>
+          </div>
+          <div id="bucket-cards-grid" class="bucket-cards-grid">
+            <!-- Kartu bucket dirender di sini -->
+          </div>
+        </section>
+      </div>
+
+      <!-- VIEW 2: BUCKET EXPLORER & HASIL PENCARIAN -->
+      <div id="view-explorer" class="content-body hidden">
+        <div class="explorer-toolbar">
+          <div class="breadcrumb" id="breadcrumb"></div>
+          <div class="explorer-actions" id="explorer-actions">
+            <button id="btn-folder-baru" class="btn-secondary">📁 Folder baru</button>
+            <button id="btn-unggah-file" class="btn-blue">⬆️ Unggah file</button>
+            <button id="btn-hapus-bucket" class="btn-danger">🗑️ Hapus bucket</button>
+            <input type="file" id="file-input" multiple hidden accept=".pdf,.docx,.xlsx,.jpg,.jpeg,.png" />
+          </div>
+        </div>
+
+        <!-- DRAG & DROP ZONE -->
+        <div id="drop-zone" class="drop-zone">
+          <div class="drop-icon">☁️</div>
+          <p id="drop-zone-text">Seret file ke sini untuk mengunggah ke <strong>/</strong></p>
+          <span class="drop-hint">Mendukung format PDF, DOCX, XLSX, JPG, PNG</span>
+        </div>
+
+        <!-- TABEL FILE & FOLDER -->
+        <div id="explorer-content" class="explorer-card"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- MODAL BUAT BUCKET / FOLDER -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <h3 id="modal-title">Buat Bucket Baru</h3>
+      <p id="modal-desc" class="modal-desc">Gunakan huruf kecil, angka, dan tanda hubung (-).</p>
+      <input type="text" id="modal-input" class="modal-input" placeholder="contoh: bucket-akademik" />
+      <div class="modal-actions">
+        <button id="btn-modal-cancel" class="btn-secondary">Batal</button>
+        <button id="btn-modal-confirm" class="btn-blue">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
